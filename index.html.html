@@ -1,0 +1,652 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مرصد الجنيه — أسعار العملات والذهب والفضة</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@500;600;700&family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --nile-deep:#0B2A3D;
+    --nile-deeper:#071B27;
+    --nile-line:#1C4258;
+    --papyrus:#F6F0E3;
+    --papyrus-card:#FFFCF6;
+    --gold:#C9A24B;
+    --gold-bright:#E7C468;
+    --gold-dim:#7A6229;
+    --silver:#9AA7AF;
+    --silver-bright:#D7DEE2;
+    --copper:#A85C32;
+    --ink:#152229;
+    --ink-soft:#4B5C64;
+    --up:#2E7D63;
+    --down:#B23A32;
+    --line:#E4DCC9;
+    --radius:14px;
+    --shadow: 0 10px 30px -12px rgba(11,42,61,0.25);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--papyrus);
+    color:var(--ink);
+    font-family:'Cairo',sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  h1,h2,h3,.display{font-family:'El Messiri',serif;}
+  .num{font-variant-numeric:tabular-nums;font-family:'Cairo',sans-serif;}
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  ::selection{background:var(--gold-bright);color:var(--nile-deeper);}
+
+  /* subtle background pattern */
+  .pattern-bg{
+    position:fixed;inset:0;z-index:-1;pointer-events:none;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(201,162,75,0.07) 0, transparent 45%),
+      radial-gradient(circle at 85% 75%, rgba(11,42,61,0.05) 0, transparent 40%);
+  }
+
+  /* ===== HEADER ===== */
+  header.site{
+    background:var(--nile-deep);
+    color:#fff;
+    position:sticky;top:0;z-index:50;
+    box-shadow:0 2px 18px rgba(0,0,0,0.18);
+  }
+  .header-inner{
+    max-width:1200px;margin:0 auto;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 22px;gap:20px;
+  }
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand-mark{
+    width:42px;height:42px;border-radius:10px;
+    background:linear-gradient(145deg,var(--gold-bright),var(--gold) 55%,var(--gold-dim));
+    display:flex;align-items:center;justify-content:center;
+    font-family:'El Messiri',serif;font-weight:700;color:var(--nile-deeper);font-size:20px;
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.35);
+  }
+  .brand-text .t1{font-family:'El Messiri',serif;font-weight:700;font-size:19px;line-height:1.1;}
+  .brand-text .t2{font-size:11.5px;color:var(--silver-bright);letter-spacing:.3px;}
+  nav.tabs{display:flex;gap:6px;flex-wrap:wrap;}
+  nav.tabs button{
+    background:transparent;border:1px solid transparent;color:#D9E4EA;
+    padding:9px 16px;border-radius:999px;font-size:14.5px;font-weight:600;
+    transition:all .18s ease;
+  }
+  nav.tabs button:hover{background:rgba(255,255,255,0.08);}
+  nav.tabs button.active{
+    background:var(--gold);color:var(--nile-deeper);border-color:var(--gold);
+  }
+  .status-pill{
+    display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--silver-bright);
+    padding:6px 12px;border:1px solid var(--nile-line);border-radius:999px;white-space:nowrap;
+  }
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--up);box-shadow:0 0 0 3px rgba(46,125,99,.25);}
+  .dot.off{background:var(--down);box-shadow:0 0 0 3px rgba(178,58,50,.25);}
+
+  /* ===== TICKER ===== */
+  .ticker-wrap{
+    background:var(--nile-deeper);
+    border-top:1px solid var(--nile-line);
+    border-bottom:2px solid var(--gold-dim);
+    overflow:hidden;position:relative;
+  }
+  .ticker-wrap::before,.ticker-wrap::after{
+    content:"";position:absolute;top:0;bottom:0;width:60px;z-index:2;pointer-events:none;
+  }
+  .ticker-wrap::before{right:0;background:linear-gradient(to left,var(--nile-deeper),transparent);}
+  .ticker-wrap::after{left:0;background:linear-gradient(to right,var(--nile-deeper),transparent);}
+  .ticker-track{
+    display:flex;white-space:nowrap;width:max-content;
+    animation:ticker-scroll 38s linear infinite;
+  }
+  .ticker-wrap:hover .ticker-track{animation-play-state:paused;}
+  @keyframes ticker-scroll{
+    from{transform:translateX(0);}
+    to{transform:translateX(-50%);}
+  }
+  .tick-item{
+    display:flex;align-items:center;gap:8px;
+    padding:9px 26px;font-size:13.5px;color:#EAE3D2;border-left:1px solid var(--nile-line);
+  }
+  .tick-item b{font-family:'Cairo',sans-serif;font-weight:700;color:#fff;}
+  .tick-item .chg{font-weight:700;font-size:12px;padding:1px 6px;border-radius:6px;}
+  .tick-item .chg.up{color:#8FE3C4;background:rgba(46,125,99,.18);}
+  .tick-item .chg.down{color:#F2A79E;background:rgba(178,58,50,.18);}
+
+  /* ===== HERO / TOOLBAR ===== */
+  .hero{
+    max-width:1200px;margin:0 auto;padding:26px 22px 6px;
+    display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;
+  }
+  .hero h1{font-size:26px;margin:0 0 6px;color:var(--nile-deep);}
+  .hero p{margin:0;color:var(--ink-soft);font-size:14px;}
+  .hero-actions{display:flex;align-items:center;gap:10px;}
+  .updated-badge{
+    font-size:12.5px;color:var(--ink-soft);background:var(--papyrus-card);
+    border:1px solid var(--line);padding:7px 12px;border-radius:999px;
+  }
+  .btn{
+    border-radius:10px;padding:9px 16px;font-size:14px;font-weight:700;border:1px solid transparent;
+    display:inline-flex;align-items:center;gap:6px;transition:all .15s ease;
+  }
+  .btn-gold{background:var(--gold);color:var(--nile-deeper);}
+  .btn-gold:hover{background:var(--gold-bright);}
+  .btn-outline{background:transparent;border-color:var(--nile-deep);color:var(--nile-deep);}
+  .btn-outline:hover{background:var(--nile-deep);color:#fff;}
+
+  main{max-width:1200px;margin:0 auto;padding:18px 22px 70px;}
+  .panel{display:none;}
+  .panel.active{display:block;animation:fade .35s ease;}
+  @keyframes fade{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:translateY(0);}}
+
+  .section-title{
+    display:flex;align-items:center;gap:10px;margin:28px 0 14px;
+  }
+  .section-title .bar{width:5px;height:20px;background:var(--gold);border-radius:3px;}
+  .section-title h2{font-size:19px;margin:0;color:var(--nile-deep);}
+  .section-title .sub{font-size:12.5px;color:var(--ink-soft);margin-right:auto;}
+
+  /* ===== CARDS GRID (home currencies) ===== */
+  .grid-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;}
+  @media (max-width:900px){.grid-cards{grid-template-columns:repeat(2,1fr);}}
+  @media (max-width:520px){.grid-cards{grid-template-columns:1fr;}}
+  .cur-card{
+    background:var(--papyrus-card);border:1px solid var(--line);border-radius:var(--radius);
+    padding:14px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .cur-card .flagcode{
+    font-size:12px;font-weight:700;color:var(--copper);letter-spacing:.5px;
+  }
+  .cur-card .name{font-size:14px;color:var(--ink-soft);margin:2px 0 10px;}
+  .cur-card .price{font-size:23px;font-weight:800;color:var(--nile-deep);}
+  .cur-card .rows{display:flex;justify-content:space-between;margin-top:10px;font-size:12.5px;color:var(--ink-soft);}
+  .cur-card .rows span b{color:var(--ink);font-weight:700;}
+  .cur-card .change{position:absolute;top:14px;left:16px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:7px;}
+  .change.up{color:var(--up);background:rgba(46,125,99,.12);}
+  .change.down{color:var(--down);background:rgba(178,58,50,.12);}
+
+  /* ===== TABLES ===== */
+  table.rates{
+    width:100%;border-collapse:collapse;background:var(--papyrus-card);
+    border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);
+  }
+  table.rates thead th{
+    background:var(--nile-deep);color:#EFE6D0;font-size:13px;font-weight:700;
+    padding:12px 14px;text-align:right;
+  }
+  table.rates thead th:first-child{border-radius:0;}
+  table.rates tbody td{
+    padding:12px 14px;font-size:14px;border-bottom:1px solid var(--line);color:var(--ink);
+  }
+  table.rates tbody tr:last-child td{border-bottom:none;}
+  table.rates tbody tr:hover{background:rgba(201,162,75,0.06);}
+  table.rates td.karat{font-weight:800;color:var(--gold-dim);}
+  table.rates.silver td.karat{color:#5C6B72;}
+  .pill-mini{font-size:11.5px;background:var(--papyrus);border:1px solid var(--line);padding:2px 8px;border-radius:999px;color:var(--ink-soft);}
+
+  /* ===== METAL HERO STRIP ===== */
+  .metal-strip{
+    display:flex;gap:14px;flex-wrap:wrap;margin-bottom:6px;
+  }
+  .metal-chip{
+    flex:1;min-width:210px;border-radius:var(--radius);padding:16px 18px;color:#fff;
+    box-shadow:var(--shadow);position:relative;overflow:hidden;
+  }
+  .metal-chip.gold{background:linear-gradient(135deg,#8a6a25,#C9A24B 45%,#E7C468);}
+  .metal-chip.silver{background:linear-gradient(135deg,#5c6a71,#9AA7AF 45%,#D7DEE2);color:#152229;}
+  .metal-chip .lbl{font-size:12.5px;opacity:.85;}
+  .metal-chip .val{font-size:24px;font-weight:800;margin-top:4px;}
+  .metal-chip .sub{font-size:11.5px;opacity:.8;margin-top:6px;}
+
+  /* ===== CONVERTER ===== */
+  .converter-box{
+    background:var(--papyrus-card);border:1px solid var(--line);border-radius:18px;
+    padding:26px;box-shadow:var(--shadow);max-width:640px;margin:0 auto;
+  }
+  .conv-row{
+    display:flex;gap:10px;align-items:stretch;background:var(--papyrus);
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;
+  }
+  .conv-row input{
+    border:none;background:transparent;font-size:22px;font-weight:800;color:var(--nile-deep);
+    width:100%;outline:none;font-family:'Cairo',sans-serif;
+  }
+  .conv-row select{
+    border:none;background:var(--papyrus-card);border:1px solid var(--line);border-radius:8px;
+    padding:6px 10px;font-weight:700;font-size:14px;color:var(--ink);min-width:120px;
+  }
+  .conv-swap{
+    display:flex;justify-content:center;margin:8px 0;
+  }
+  .conv-swap button{
+    width:42px;height:42px;border-radius:50%;background:var(--nile-deep);color:#fff;border:none;
+    font-size:17px;transition:transform .2s;
+  }
+  .conv-swap button:hover{transform:rotate(180deg);}
+  .conv-result{
+    margin-top:14px;text-align:center;font-size:13px;color:var(--ink-soft);
+  }
+  .conv-rate-note{
+    text-align:center;margin-top:6px;font-size:12.5px;color:var(--gold-dim);font-weight:700;
+  }
+  .quick-amounts{display:flex;gap:8px;justify-content:center;margin-top:16px;flex-wrap:wrap;}
+  .quick-amounts button{
+    background:var(--papyrus);border:1px solid var(--line);border-radius:999px;padding:6px 14px;font-size:13px;font-weight:700;color:var(--ink-soft);
+  }
+  .quick-amounts button:hover{border-color:var(--gold);color:var(--gold-dim);}
+
+  /* ===== SETTINGS PANEL ===== */
+  .settings-box{
+    background:var(--papyrus-card);border:1px dashed var(--line);border-radius:var(--radius);
+    padding:16px 18px;margin-top:26px;
+  }
+  .settings-box summary{font-weight:700;font-size:14px;color:var(--nile-deep);cursor:pointer;}
+  .settings-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px;}
+  @media (max-width:700px){.settings-grid{grid-template-columns:1fr;}}
+  .field label{display:block;font-size:12.5px;color:var(--ink-soft);margin-bottom:5px;}
+  .field input{
+    width:100%;padding:9px 10px;border-radius:8px;border:1px solid var(--line);font-size:14px;font-family:'Cairo',sans-serif;
+  }
+  .settings-note{font-size:12px;color:var(--ink-soft);margin-top:12px;line-height:1.7;}
+
+  footer{
+    background:var(--nile-deeper);color:var(--silver-bright);padding:26px 22px;text-align:center;font-size:12.5px;
+  }
+  footer .disclaimer{max-width:760px;margin:0 auto 8px;line-height:1.9;opacity:.85;}
+
+  @media (max-width:720px){
+    .header-inner{flex-wrap:wrap;}
+    nav.tabs{order:3;width:100%;justify-content:center;}
+    .status-pill{display:none;}
+  }
+</style>
+</head>
+<body>
+<div class="pattern-bg"></div>
+
+<header class="site">
+  <div class="header-inner">
+    <div class="brand">
+      <div class="brand-mark">ج</div>
+      <div class="brand-text">
+        <div class="t1">مرصد الجنيه</div>
+        <div class="t2">أسعار العملات · الذهب · الفضة</div>
+      </div>
+    </div>
+    <nav class="tabs" id="tabsNav">
+      <button data-tab="home" class="active">الرئيسية</button>
+      <button data-tab="convert">تحويل العملات</button>
+      <button data-tab="gold">الذهب</button>
+      <button data-tab="silver">الفضة</button>
+    </nav>
+    <div class="status-pill"><span class="dot" id="statusDot"></span><span id="statusText">جارِ التحديث…</span></div>
+  </div>
+  <div class="ticker-wrap">
+    <div class="ticker-track" id="tickerTrack"></div>
+  </div>
+</header>
+
+<div class="hero">
+  <div>
+    <h1>الجنيه المصري لحظة بلحظة</h1>
+    <p>أسعار مباشرة للعملات الأجنبية، وحاسبة تحويل فورية، وأسعار الذهب والفضة بجميع العيارات بالجنيه المصري.</p>
+  </div>
+  <div class="hero-actions">
+    <span class="updated-badge">آخر تحديث: <span id="lastUpdate" class="num">—</span></span>
+    <button class="btn btn-gold" id="refreshBtn">↻ تحديث الأسعار</button>
+  </div>
+</div>
+
+<main>
+
+  <!-- ===================== HOME ===================== -->
+  <section class="panel active" id="panel-home">
+
+    <div class="section-title"><span class="bar"></span><h2>أسعار العملات الرئيسية</h2><span class="sub">بيع وشراء تقديري بالجنيه المصري</span></div>
+    <div class="grid-cards" id="homeCurrencyCards"></div>
+
+    <div class="section-title"><span class="bar"></span><h2>الذهب والفضة اليوم</h2><span class="sub">عيار 21 وعيار 925 كمرجع سريع</span></div>
+    <div class="metal-strip" id="metalStrip"></div>
+
+  </section>
+
+  <!-- ===================== CONVERTER ===================== -->
+  <section class="panel" id="panel-convert">
+    <div class="section-title"><span class="bar"></span><h2>حاسبة تحويل العملات</h2><span class="sub">تحويل فوري بين الجنيه المصري وأي عملة</span></div>
+
+    <div class="converter-box">
+      <div class="conv-row">
+        <input type="number" id="fromAmount" value="1000" min="0" step="any">
+        <select id="fromCurrency"></select>
+      </div>
+      <div class="conv-swap"><button id="swapBtn" title="عكس الاتجاه">⇅</button></div>
+      <div class="conv-row">
+        <input type="number" id="toAmount" readonly>
+        <select id="toCurrency"></select>
+      </div>
+      <div class="conv-rate-note" id="convRateNote"></div>
+      <div class="conv-result">الأسعار تقديرية لأغراض الاطلاع، وقد تختلف عن سعر البنك أو الصرافة عند التنفيذ الفعلي.</div>
+      <div class="quick-amounts" id="quickAmounts"></div>
+    </div>
+  </section>
+
+  <!-- ===================== GOLD ===================== -->
+  <section class="panel" id="panel-gold">
+    <div class="section-title"><span class="bar"></span><h2>أسعار الذهب بجميع العيارات</h2><span class="sub">بالجنيه المصري — جرام وأوقية وجنيه ذهب (٨ جرام)</span></div>
+    <table class="rates" id="goldTable">
+      <thead><tr><th>العيار</th><th>سعر الشراء / جرام</th><th>سعر البيع / جرام</th><th>الأوقية (٣١.١ جرام)</th><th>الجنيه الذهب (٨ جرام)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="settings-note" style="margin-top:10px">جنيه الذهب هو الوحدة الشائعة في السوق المصري، ويُحسب عادة على أساس عيار ٢١.</p>
+  </section>
+
+  <!-- ===================== SILVER ===================== -->
+  <section class="panel" id="panel-silver">
+    <div class="section-title"><span class="bar"></span><h2>أسعار الفضة بجميع العيارات</h2><span class="sub">بالجنيه المصري — جرام وأوقية</span></div>
+    <table class="rates silver" id="silverTable">
+      <thead><tr><th>العيار</th><th>سعر الشراء / جرام</th><th>سعر البيع / جرام</th><th>الأوقية (٣١.١ جرام)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <!-- ===================== SETTINGS (shared) ===================== -->
+  <details class="settings-box">
+    <summary>⚙️ إعدادات مصادر الأسعار (لضبط دقة البيانات)</summary>
+    <div class="settings-grid">
+      <div class="field">
+        <label>سعر الدولار مقابل الجنيه (يُجلب تلقائياً، أو عدّله يدويًا)</label>
+        <input type="number" id="manualUsdEgp" step="0.01">
+      </div>
+      <div class="field">
+        <label>سعر أوقية الذهب العالمي (دولار)</label>
+        <input type="number" id="goldSpot" step="0.1">
+      </div>
+      <div class="field">
+        <label>سعر أوقية الفضة العالمي (دولار)</label>
+        <input type="number" id="silverSpot" step="0.1">
+      </div>
+    </div>
+    <button class="btn btn-outline" id="applySettings" style="margin-top:14px">تطبيق وإعادة الحساب</button>
+    <p class="settings-note">
+      تُجلب أسعار العملات تلقائيًا من خدمة أسعار صرف مفتوحة عند فتح الصفحة. أما أسعار الذهب والفضة العالمية فتحتاج تحديثًا يدويًا يوميًا هنا (أو ربطها بمزوّد بيانات مدفوع)، ويُعاد حساب كل العيارات فورًا بناءً على القيم التي تدخلها. هذا الموقع لأغراض الاطلاع فقط وليس مرجعًا رسميًا للتسعير.
+    </p>
+  </details>
+
+</main>
+
+<footer>
+  <div class="disclaimer">
+    الأسعار المعروضة تقديرية وتهدف إلى الاطلاع العام، ولا تُعد مرجعًا رسميًا للتسعير أو التداول. للحصول على السعر الرسمي يُرجى الرجوع إلى البنك المركزي المصري أو الجهات المعتمدة لتجارة الذهب والفضة.
+  </div>
+  © مرصد الجنيه — جميع الحقوق محفوظة
+</footer>
+
+<script>
+(function(){
+
+  /* ---------- Base configuration ---------- */
+  const CUR_META = {
+    USD:{name:"دولار أمريكي",flag:"USD"},
+    EUR:{name:"يورو",flag:"EUR"},
+    GBP:{name:"جنيه إسترليني",flag:"GBP"},
+    SAR:{name:"ريال سعودي",flag:"SAR"},
+    AED:{name:"درهم إماراتي",flag:"AED"},
+    KWD:{name:"دينار كويتي",flag:"KWD"},
+    QAR:{name:"ريال قطري",flag:"QAR"},
+    CHF:{name:"فرنك سويسري",flag:"CHF"}
+  };
+  const GOLD_KARATS = [24,22,21,18,14,12];
+  const GOLD_PURITY = {24:1,22:0.9166,21:0.875,18:0.75,14:0.5833,12:0.5};
+  const SILVER_KARATS = [999,925,900,800];
+  const SILVER_PURITY = {999:0.999,925:0.925,900:0.9,800:0.8};
+  const OUNCE_G = 31.1035;
+  const GOLD_POUND_G = 8;
+  const SPREAD = 0.006; // ~0.6% illustrative bank-style spread
+
+  // fallback values used until / unless live fetch succeeds
+  let state = {
+    usdEgp: 48.5,
+    ratesUsdBase: { USD:1, EUR:0.92, GBP:0.78, SAR:3.75, AED:3.67, KWD:0.307, QAR:3.64, CHF:0.88 },
+    goldSpot: 2400,
+    silverSpot: 30,
+    lastUpdate: null,
+    live: false
+  };
+
+  function fmt(n, d=2){
+    return Number(n).toLocaleString('ar-EG',{minimumFractionDigits:d,maximumFractionDigits:d});
+  }
+
+  /* ---------- derived rate helpers ---------- */
+  function egpPerUnit(code){
+    if(code==='EGP') return 1;
+    // ratesUsdBase[code] = how many units of `code` per 1 USD
+    // usdEgp = EGP per 1 USD
+    return state.usdEgp / state.ratesUsdBase[code];
+  }
+
+  function goldGramPrice(karat){
+    const usdPerGram = state.goldSpot / OUNCE_G;
+    return usdPerGram * GOLD_PURITY[karat] * state.usdEgp;
+  }
+  function silverGramPrice(karat){
+    const usdPerGram = state.silverSpot / OUNCE_G;
+    return usdPerGram * SILVER_PURITY[karat] * state.usdEgp;
+  }
+
+  /* ---------- render: ticker ---------- */
+  function renderTicker(){
+    const items = [];
+    Object.keys(CUR_META).slice(0,6).forEach(c=>{
+      const v = egpPerUnit(c);
+      items.push(`<div class="tick-item"><b>${c}/EGP</b><span class="num">${fmt(v)}</span><span class="chg up">▲</span></div>`);
+    });
+    items.push(`<div class="tick-item"><b>ذهب ٢١</b><span class="num">${fmt(goldGramPrice(21))} ج / جرام</span></div>`);
+    items.push(`<div class="tick-item"><b>ذهب ٢٤</b><span class="num">${fmt(goldGramPrice(24))} ج / جرام</span></div>`);
+    items.push(`<div class="tick-item"><b>فضة ٩٢٥</b><span class="num">${fmt(silverGramPrice(925))} ج / جرام</span></div>`);
+    const html = items.join('');
+    document.getElementById('tickerTrack').innerHTML = html + html; // duplicate for seamless loop
+  }
+
+  /* ---------- render: home currency cards ---------- */
+  function renderHomeCards(){
+    const wrap = document.getElementById('homeCurrencyCards');
+    wrap.innerHTML = '';
+    Object.keys(CUR_META).forEach(code=>{
+      const mid = egpPerUnit(code);
+      const buy = mid*(1-SPREAD);
+      const sell = mid*(1+SPREAD);
+      const card = document.createElement('div');
+      card.className = 'cur-card';
+      card.innerHTML = `
+        <span class="change up">مباشر</span>
+        <div class="flagcode">${code}</div>
+        <div class="name">${CUR_META[code].name}</div>
+        <div class="price num">${fmt(mid)} <span style="font-size:13px;color:var(--ink-soft);font-weight:600">ج.م</span></div>
+        <div class="rows">
+          <span>شراء <b class="num">${fmt(buy)}</b></span>
+          <span>بيع <b class="num">${fmt(sell)}</b></span>
+        </div>`;
+      wrap.appendChild(card);
+    });
+  }
+
+  function renderMetalStrip(){
+    const wrap = document.getElementById('metalStrip');
+    const g21 = goldGramPrice(21);
+    const s925 = silverGramPrice(925);
+    wrap.innerHTML = `
+      <div class="metal-chip gold">
+        <div class="lbl">ذهب عيار ٢١ / جرام</div>
+        <div class="val num">${fmt(g21)} ج.م</div>
+        <div class="sub">جنيه الذهب (٨ جم): ${fmt(g21*GOLD_POUND_G)} ج.م</div>
+      </div>
+      <div class="metal-chip silver">
+        <div class="lbl">فضة عيار ٩٢٥ / جرام</div>
+        <div class="val num">${fmt(s925)} ج.م</div>
+        <div class="sub">الأوقية: ${fmt(s925*OUNCE_G)} ج.م</div>
+      </div>`;
+  }
+
+  /* ---------- render: gold / silver tables ---------- */
+  function renderGoldTable(){
+    const tbody = document.querySelector('#goldTable tbody');
+    tbody.innerHTML = GOLD_KARATS.map(k=>{
+      const mid = goldGramPrice(k);
+      const buy = mid*(1-SPREAD), sell = mid*(1+SPREAD);
+      return `<tr>
+        <td class="karat">عيار ${k}</td>
+        <td class="num">${fmt(buy)} ج.م</td>
+        <td class="num">${fmt(sell)} ج.م</td>
+        <td class="num">${fmt(mid*OUNCE_G)} ج.م</td>
+        <td class="num">${fmt(mid*GOLD_POUND_G)} ج.م</td>
+      </tr>`;
+    }).join('');
+  }
+  function renderSilverTable(){
+    const tbody = document.querySelector('#silverTable tbody');
+    tbody.innerHTML = SILVER_KARATS.map(k=>{
+      const mid = silverGramPrice(k);
+      const buy = mid*(1-SPREAD), sell = mid*(1+SPREAD);
+      return `<tr>
+        <td class="karat">عيار ${k}</td>
+        <td class="num">${fmt(buy)} ج.م</td>
+        <td class="num">${fmt(sell)} ج.م</td>
+        <td class="num">${fmt(mid*OUNCE_G)} ج.م</td>
+      </tr>`;
+    }).join('');
+  }
+
+  /* ---------- converter ---------- */
+  function populateConverterSelects(){
+    const codes = ['EGP', ...Object.keys(CUR_META)];
+    const fromSel = document.getElementById('fromCurrency');
+    const toSel = document.getElementById('toCurrency');
+    fromSel.innerHTML = codes.map(c=>`<option value="${c}">${c}</option>`).join('');
+    toSel.innerHTML = codes.map(c=>`<option value="${c}">${c}</option>`).join('');
+    fromSel.value = 'EGP';
+    toSel.value = 'USD';
+  }
+  function convert(){
+    const from = document.getElementById('fromCurrency').value;
+    const to = document.getElementById('toCurrency').value;
+    const amount = parseFloat(document.getElementById('fromAmount').value)||0;
+    const fromEgp = egpPerUnit(from);
+    const toEgp = egpPerUnit(to);
+    const egpValue = amount*fromEgp;
+    const result = egpValue/toEgp;
+    document.getElementById('toAmount').value = result?Number(result.toFixed(4)):0;
+    const rate = fromEgp/toEgp;
+    document.getElementById('convRateNote').textContent = `١ ${from} = ${fmt(1/toEgp*fromEgp,4)} ${to}`;
+  }
+  function setupConverter(){
+    populateConverterSelects();
+    document.getElementById('fromAmount').addEventListener('input',convert);
+    document.getElementById('fromCurrency').addEventListener('change',convert);
+    document.getElementById('toCurrency').addEventListener('change',convert);
+    document.getElementById('swapBtn').addEventListener('click',()=>{
+      const f = document.getElementById('fromCurrency');
+      const t = document.getElementById('toCurrency');
+      const tmp = f.value; f.value = t.value; t.value = tmp;
+      convert();
+    });
+    const quickWrap = document.getElementById('quickAmounts');
+    [100,500,1000,5000,10000].forEach(v=>{
+      const b = document.createElement('button');
+      b.textContent = fmt(v,0);
+      b.addEventListener('click',()=>{document.getElementById('fromAmount').value=v;convert();});
+      quickWrap.appendChild(b);
+    });
+    convert();
+  }
+
+  /* ---------- tabs ---------- */
+  function setupTabs(){
+    document.querySelectorAll('nav.tabs button').forEach(btn=>{
+      btn.addEventListener('click',()=>{
+        document.querySelectorAll('nav.tabs button').forEach(b=>b.classList.remove('active'));
+        btn.classList.add('active');
+        document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+        document.getElementById('panel-'+btn.dataset.tab).classList.add('active');
+      });
+    });
+  }
+
+  /* ---------- settings panel ---------- */
+  function syncSettingsInputs(){
+    document.getElementById('manualUsdEgp').value = state.usdEgp;
+    document.getElementById('goldSpot').value = state.goldSpot;
+    document.getElementById('silverSpot').value = state.silverSpot;
+  }
+  function setupSettings(){
+    document.getElementById('applySettings').addEventListener('click',()=>{
+      const u = parseFloat(document.getElementById('manualUsdEgp').value);
+      const g = parseFloat(document.getElementById('goldSpot').value);
+      const s = parseFloat(document.getElementById('silverSpot').value);
+      if(u>0) state.usdEgp = u;
+      if(g>0) state.goldSpot = g;
+      if(s>0) state.silverSpot = s;
+      renderAll();
+    });
+  }
+
+  /* ---------- render all ---------- */
+  function renderAll(){
+    renderTicker();
+    renderHomeCards();
+    renderMetalStrip();
+    renderGoldTable();
+    renderSilverTable();
+    convert();
+    document.getElementById('lastUpdate').textContent = state.lastUpdate || '—';
+  }
+
+  /* ---------- live fetch ---------- */
+  async function fetchLiveRates(){
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    try{
+      const res = await fetch('https://open.er-api.com/v6/latest/USD');
+      if(!res.ok) throw new Error('bad response');
+      const data = await res.json();
+      if(data && data.rates && data.rates.EGP){
+        state.usdEgp = data.rates.EGP;
+        Object.keys(CUR_META).forEach(c=>{
+          if(data.rates[c]) state.ratesUsdBase[c] = data.rates[c];
+        });
+        state.live = true;
+        dot.classList.remove('off');
+        txt.textContent = 'أسعار العملات مباشرة';
+      } else {
+        throw new Error('no egp');
+      }
+    }catch(e){
+      state.live = false;
+      dot.classList.add('off');
+      txt.textContent = 'وضع عدم الاتصال — أسعار افتراضية';
+    }
+    state.lastUpdate = new Date().toLocaleString('ar-EG',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'});
+    syncSettingsInputs();
+    renderAll();
+  }
+
+  document.getElementById('refreshBtn').addEventListener('click',fetchLiveRates);
+
+  /* ---------- init ---------- */
+  setupTabs();
+  setupConverter();
+  setupSettings();
+  syncSettingsInputs();
+  renderAll();
+  fetchLiveRates();
+
+})();
+</script>
+</body>
+</html>
